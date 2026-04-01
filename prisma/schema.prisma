@@ -1,0 +1,539 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model activity_logs {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staff_id    String   @db.Uuid
+  staff_name  String
+  staff_email String
+  action      String
+  resource    String
+  resource_id String?
+  details     Json?
+  ip_address  String?
+  user_agent  String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  staff       staff    @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+
+  @@index([action])
+  @@index([created_at])
+  @@index([resource])
+  @@index([staff_id])
+}
+
+model affiliates {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String                @unique
+  password            String
+  name                String
+  slug                String?               @unique
+  country             String?
+  commission_rate     Float                 @default(20.0)
+  status              String                @default("active")
+  role                AffiliateRole         @default(affiliate)
+  profile_image       String?
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime              @default(now()) @db.Timestamptz(6)
+  clicks              clicks[]
+  conversions         conversions[]
+  notification_read   notification_read[]
+  payment_methods     payment_methods[]
+  pixels              pixels[]
+  sessions            sessions[]
+  users               users[]
+  withdrawal_requests withdrawal_requests[]
+
+  @@index([email])
+  @@index([status])
+}
+
+model app_charges {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category     String
+  description  String
+  amount       Float
+  currency     String   @default("USD")
+  date         DateTime @default(now()) @db.Timestamptz(6)
+  type         String   @default("expense")
+  is_recurring Boolean  @default(false)
+  metadata     Json?
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([category])
+  @@index([date])
+  @@index([type])
+  @@index([is_recurring])
+}
+
+model clicks {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliate_id       String?       @db.Uuid
+  click_id           String        @unique
+  utm_source         String?
+  utm_medium         String?
+  utm_campaign       String?
+  utm_term           String?
+  utm_content        String?
+  device_fingerprint String?
+  user_agent         String?
+  screen_resolution  String?
+  language           String?
+  platform           String?
+  ip_address         String?
+  country            String?
+  region             String?
+  city               String?
+  referrer_url       String?
+  landing_url        String?
+  is_organic         Boolean       @default(false)
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  affiliates         affiliates?   @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+  conversions        conversions[]
+  users              users[]
+
+  @@index([affiliate_id])
+  @@index([click_id])
+  @@index([country])
+  @@index([created_at])
+  @@index([is_organic])
+}
+
+model conversions {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliate_id String?     @db.Uuid
+  click_id     String?
+  user_id      String?     @db.Uuid
+  type         String
+  plan_name    String?
+  plan_price   Float?
+  revenue      Float       @default(0.0)
+  commission   Float       @default(0.0)
+  user_email   String?
+  is_organic   Boolean     @default(false)
+  metadata     Json?
+  created_at   DateTime    @default(now()) @db.Timestamptz(6)
+  affiliates   affiliates? @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+  clicks       clicks?     @relation(fields: [click_id], references: [click_id])
+  users        users?      @relation(fields: [user_id], references: [id])
+
+  @@index([type])
+  @@index([affiliate_id])
+  @@index([click_id])
+  @@index([created_at])
+  @@index([is_organic])
+  @@index([user_id])
+}
+
+model notification_read {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notification_id String        @db.Uuid
+  affiliate_id    String        @db.Uuid
+  read_at         DateTime      @default(now()) @db.Timestamptz(6)
+  affiliates      affiliates    @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+  notifications   notifications @relation(fields: [notification_id], references: [id], onDelete: Cascade)
+
+  @@unique([notification_id, affiliate_id])
+  @@index([affiliate_id])
+  @@index([notification_id])
+}
+
+model notifications {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type              String              @default("info")
+  title             String
+  message           String
+  icon              String?
+  is_active         Boolean             @default(true)
+  created_at        DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime            @default(now()) @db.Timestamptz(6)
+  notification_read notification_read[]
+
+  @@index([type])
+  @@index([created_at])
+  @@index([is_active])
+}
+
+model payment_methods {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliate_id   String?     @db.Uuid
+  type           String
+  account_holder String?
+  account_number String?
+  routing_number String?
+  bank_name      String?
+  paypal_email   String?
+  usdt_address   String?
+  usdt_network   String?
+  code           String?     @unique
+  name           String?
+  icon           String?
+  is_active      Boolean     @default(true)
+  created_at     DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime    @default(now()) @db.Timestamptz(6)
+  affiliates     affiliates? @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+
+  @@unique([affiliate_id, type])
+  @@index([code])
+  @@index([affiliate_id])
+}
+
+model pixels {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliate_id   String     @db.Uuid
+  platform       String
+  pixel_id       String
+  name           String?
+  purchase_event String?
+  checkout_event String?
+  is_enabled     Boolean    @default(true)
+  created_at     DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime   @default(now()) @db.Timestamptz(6)
+  affiliates     affiliates @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+
+  @@unique([affiliate_id, platform])
+  @@index([platform])
+  @@index([affiliate_id])
+  @@index([is_enabled])
+}
+
+model sessions {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  token        String     @unique
+  affiliate_id String     @db.Uuid
+  expires_at   DateTime   @db.Timestamptz(6)
+  created_at   DateTime   @default(now()) @db.Timestamptz(6)
+  affiliates   affiliates @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([affiliate_id])
+}
+
+model tickets {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  description String
+  status      String    @default("open")
+  priority    String    @default("medium")
+  assigned_to String?   @db.Uuid
+  created_by  String    @db.Uuid
+  images      Json?
+  metadata    Json?
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  resolved_at DateTime? @db.Timestamptz(6)
+  assignee    staff?    @relation("TicketAssignee", fields: [assigned_to], references: [id])
+  staff       staff     @relation("TicketCreator", fields: [created_by], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([priority])
+  @@index([assigned_to])
+  @@index([created_by])
+  @@index([created_at])
+}
+
+model staff {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email            String               @unique
+  name             String
+  password         String
+  status           String               @default("active")
+  permissions      Json?
+  last_login_at    DateTime?            @db.Timestamptz(6)
+  created_at       DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime             @default(now()) @db.Timestamptz(6)
+  role             StaffRole            @default(agent)
+  profile_image    String?
+  can_be_assigned  Boolean              @default(true)
+  is_stakeholder   Boolean              @default(false)
+  stakeholder_pct  Float                @default(0)
+  activity_logs    activity_logs[]
+  stakeholder_rows stakeholder_shares[]
+  tickets_assigned tickets[]            @relation("TicketAssignee")
+  tickets_created  tickets[]            @relation("TicketCreator")
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+}
+
+model stakeholder_shares {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staff_id            String   @db.Uuid
+  month_start         DateTime @db.Timestamptz(6)
+  total_net_benefice  Float
+  total_charges       Float
+  distributable_total Float
+  stakeholder_pct     Float
+  stakeholder_amount  Float
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  staff               staff    @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+
+  @@unique([staff_id, month_start])
+  @@index([month_start])
+  @@index([staff_id])
+}
+
+model stripe_payouts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  stripe_payout_id String   @unique
+  amount           Float
+  fees             Float    @default(0)
+  net              Float
+  currency         String   @default("USD")
+  amount_usd       Float    @default(0)
+  fees_usd         Float    @default(0)
+  net_usd          Float    @default(0)
+  arrival_date     DateTime @db.Timestamptz(6)
+  status           String   @default("pending")
+  description      String?
+  metadata         Json?
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([arrival_date])
+  @@index([status])
+  @@index([currency])
+}
+
+model stripe_transactions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  stripe_charge_id       String   @unique
+  stripe_payment_intent  String?
+  stripe_customer_id     String?
+  stripe_invoice_id      String?
+  stripe_balance_tx_id   String?
+  user_id                String?  @db.Uuid
+  user_email             String?
+  user_phone             String?
+  user_country           String?
+  country_code           String?
+  amount                 Float
+  fee                    Float    @default(0)
+  net_amount             Float
+  amount_refunded        Float    @default(0)
+  currency               String
+  fee_currency           String?
+  amount_usd             Float
+  fee_usd                Float    @default(0)
+  net_amount_usd         Float
+  status                 String
+  type                   String
+  description            String?
+  payment_method_type    String?
+  receipt_url            String?
+  stripe_account_version String   @default("v1")
+  metadata               Json?
+  customer_metadata      Json?
+  raw_payload            Json
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([created_at])
+  @@index([currency])
+  @@index([status])
+  @@index([stripe_customer_id])
+  @@index([user_email])
+  @@index([user_country])
+}
+
+model withdrawal_requests {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliate_id   String     @db.Uuid
+  amount         Float
+  method         String
+  status         String     @default("pending")
+  transaction_id String?
+  notes          String?
+  processed_at   DateTime?  @db.Timestamptz(6)
+  created_at     DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime   @default(now()) @db.Timestamptz(6)
+  affiliates     affiliates @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([affiliate_id])
+}
+
+model automations {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auth_user_id            String?  @db.Uuid
+  ig_account_id           String?
+  trigger                 String
+  keyword                 String?
+  keyword_enabled         Boolean  @default(false)
+  enabled                 Boolean  @default(true)
+  reply_mode              String
+  reply_text              String?
+  reply_dm_text           String?
+  reply_url               String?
+  tone                    String?
+  ai_prompt               String?
+  selected_post_id        String?
+  selected_post_thumbnail String?
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime @default(now()) @db.Timestamptz(6)
+  moderation_rules        Json?
+
+  @@index([auth_user_id])
+  @@index([ig_account_id])
+  @@index([updated_at])
+}
+
+model billing_payments {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                String    @db.Uuid
+  entry_type             String
+  amount_cents           Int
+  currency               String    @default("usd")
+  status                 String
+  stripe_customer_id     String?
+  stripe_subscription_id String?
+  stripe_invoice_id      String?
+  stripe_charge_id       String?
+  stripe_refund_id       String?   @unique
+  invoice_pdf            String?
+  hosted_invoice_url     String?
+  period_start           DateTime? @db.Timestamptz(6)
+  period_end             DateTime? @db.Timestamptz(6)
+  metadata               Json?
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([entry_type, stripe_invoice_id])
+  @@index([stripe_invoice_id])
+  @@index([user_id, created_at])
+}
+
+model events {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auth_user_id  String?  @db.Uuid
+  ig_account_id String?
+  automation_id String?  @db.Uuid
+  type          String
+  payload       Json
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([auth_user_id, created_at])
+  @@index([automation_id, created_at])
+  @@index([ig_account_id, created_at])
+  @@index([type, created_at])
+}
+
+model impersonation_tokens {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nonce        String    @unique
+  affiliate_id String    @db.Uuid
+  admin_id     String    @db.Uuid
+  admin_email  String
+  used_at      DateTime? @db.Timestamptz(6)
+  expires_at   DateTime  @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([affiliate_id])
+  @@index([nonce])
+}
+
+model instagram_connections {
+  ig_account_id       String   @id
+  auth_user_id        String?  @db.Uuid
+  ig_username         String?
+  page_id             String?
+  page_name           String?
+  page_access_token   String?
+  ig_access_token     String?
+  fb_access_token     String?
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+  profile_picture_url String?
+
+  @@index([auth_user_id])
+}
+
+model usage_billing_cycle_automations {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cycle_id      String   @db.Uuid
+  automation_id String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([cycle_id, automation_id])
+  @@index([cycle_id])
+}
+
+model usage_billing_cycles {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                String    @db.Uuid
+  stripe_subscription_id String?
+  plan_type              String
+  cycle_start            DateTime  @db.Timestamptz(6)
+  cycle_end              DateTime? @db.Timestamptz(6)
+  status                 String    @default("active")
+  end_reason             String?
+  ended_at               DateTime? @db.Timestamptz(6)
+  comment_dm_limit       Int       @default(0)
+  ai_replies_limit       Int       @default(0)
+  automations_limit      Int       @default(0)
+  comment_dm_used        Int       @default(0)
+  ai_replies_used        Int       @default(0)
+  automations_used       Int       @default(0)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, cycle_start])
+  @@index([user_id, cycle_start])
+  @@index([user_id, status])
+}
+
+model users {
+  id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auth_user_id              String?       @unique @db.Uuid
+  email                     String        @unique @db.Citext
+  password_hash             String?
+  has_password              Boolean       @default(false)
+  created_at                DateTime      @default(now()) @db.Timestamptz(6)
+  ai_replies_limit          Int           @default(0)
+  ai_replies_used_total     Int           @default(0)
+  ai_tokens                 Int           @default(500)
+  automations_created_total Int           @default(0)
+  automations_limit         Int           @default(10)
+  cancel_at_period_end      Boolean       @default(false)
+  comment_dm_limit          Int           @default(1500)
+  comment_dm_used_starter   Int           @default(0)
+  comment_dm_used_total     Int           @default(0)
+  onboarded                 Boolean       @default(false)
+  plan_type                 String        @default("starter")
+  stripe_customer_id        String?       @unique
+  stripe_subscription_id    String?       @unique
+  subscription_status       String        @default("inactive")
+  role                      String        @default("user")
+  affiliate_id              String?       @db.Uuid
+  click_id                  String?
+  country                   String?
+  country_code              String?
+  conversions               conversions[]
+  affiliate                 affiliates?   @relation(fields: [affiliate_id], references: [id])
+  click                     clicks?       @relation(fields: [click_id], references: [click_id])
+
+  @@index([affiliate_id])
+  @@index([country_code])
+  @@index([created_at])
+  @@index([email])
+  @@index([plan_type])
+  @@index([subscription_status])
+}
+
+enum StaffRole {
+  owner
+  admin
+  agent
+}
+
+enum AffiliateRole {
+  affiliate
+  admin
+}
