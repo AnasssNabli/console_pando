@@ -255,7 +255,7 @@ export async function GET(request: Request) {
     const todayStart = new Date()
     todayStart.setHours(0, 0, 0, 0)
 
-    const [liveVisitors, activeCountries, todayStats] = await Promise.all([
+    const [liveVisitors, activeCountries, todayStats, paidClientsCount] = await Promise.all([
       prisma.clicks.count({
         where: {
           created_at: {
@@ -310,7 +310,20 @@ export async function GET(request: Request) {
           })
           return result._sum.net_amount_usd || 0
         })()
-      ])
+      ]),
+
+      (async () => {
+        const result = await prisma.stripe_transactions.findMany({
+          where: {
+            status: { in: ['succeeded', 'paid'] },
+            amount_usd: { gt: 0 },
+            user_email: { not: null },
+          },
+          select: { user_email: true },
+          distinct: ['user_email'],
+        })
+        return result.length
+      })()
     ])
 
     const [todayClicks, todayConversions, todayRevenue] = todayStats as [number, number, number]
@@ -326,6 +339,7 @@ export async function GET(request: Request) {
       activities: activities.slice(0, limit),
       stats: {
         liveVisitors: liveVisitors,
+        paidClients: paidClientsCount,
         activeCountries: formattedCountries,
         today: {
           clicks: todayClicks,

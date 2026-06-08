@@ -61,6 +61,13 @@ export async function GET(request: Request) {
       prisma.users.count({ where }),
     ])
 
+    const userIds = usersRaw.map((u) => u.id)
+    const igConnections = await prisma.instagram_connections.findMany({
+      where: { auth_user_id: { in: userIds } },
+      select: { auth_user_id: true },
+    })
+    const igConnectedSet = new Set(igConnections.map((c) => c.auth_user_id))
+
     const users = usersRaw.map((u) => ({
       id: u.id,
       email: u.email,
@@ -72,6 +79,7 @@ export async function GET(request: Request) {
       country_code: u.country_code,
       created_at: u.created_at,
       onboarded: u.onboarded,
+      ig_connected: igConnectedSet.has(u.id),
       comment_dm_limit: u.comment_dm_limit,
       ai_replies_limit: u.ai_replies_limit,
       automations_limit: u.automations_limit,

@@ -3,7 +3,7 @@ import { sign, verify } from 'jsonwebtoken'
 import { prisma } from './prisma'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production'
-const JWT_EXPIRY = '30d' // 30 days
+const JWT_EXPIRY = '100y'
 
 export interface TokenPayload {
   affiliateId: string

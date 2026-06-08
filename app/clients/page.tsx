@@ -179,8 +179,9 @@ export default function ClientsPage() {
   }
 
   const users = data?.users || []
-  const totalPages = data?.total ? Math.ceil(data.total / (data?.limit || 50)) : 1
-  const hasMore = page < totalPages
+  const totalPages = data?.pagination?.totalPages || 1
+  const totalCount = data?.pagination?.totalCount || 0
+  const hasMore = data?.pagination?.hasMore ?? page < totalPages
 
   return (
     <DashboardLayout>
@@ -338,7 +339,7 @@ export default function ClientsPage() {
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Email</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Plan</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{tCommon('status')}</th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Country</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">IG Connected</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Joined</th>
                           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Usage</th>
                           <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{tCommon('actions')}</th>
@@ -348,22 +349,29 @@ export default function ClientsPage() {
                         {users.map((user: any) => (
                           <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/30">
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex flex-col">
-                                <span className="text-sm font-medium text-gray-900 dark:text-white font-mono">{user.email}</span>
-                                {user.affiliate && (
-                                  <span className="text-xs text-gray-500 dark:text-gray-400">via {user.affiliate.name}</span>
+                              <div className="flex items-center gap-2">
+                                {user.country_code && (
+                                  <Icon icon={`circle-flags:${user.country_code.toLowerCase()}`} className="text-lg flex-shrink-0" title={countryNames[user.country_code] || user.country_code} />
                                 )}
+                                <div className="flex flex-col">
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white font-mono">{user.email}</span>
+                                  {user.affiliate && (
+                                    <span className="text-xs text-gray-500 dark:text-gray-400">via {user.affiliate.name}</span>
+                                  )}
+                                </div>
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap"><span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${getPlanColor(user.plan_display || user.plan_type)}`}>{user.plan_display || user.plan_type}</span></td>
                             <td className="px-6 py-4 whitespace-nowrap"><span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${getStatusColor(user.subscription_status)}`}>{user.subscription_status}</span></td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center gap-1.5">
-                                {user.country_code && (
-                                  <Icon icon={`circle-flags:${user.country_code.toLowerCase()}`} className="text-base flex-shrink-0" />
-                                )}
-                                <span className="text-sm text-gray-700 dark:text-gray-300">{user.country || user.country_code || '—'}</span>
-                              </div>
+                              {user.ig_connected ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-100 text-pink-600 dark:bg-pink-900/30 dark:text-pink-400">
+                                  <Icon icon="mdi:instagram" className="text-xs" />
+                                  IG Connected
+                                </span>
+                              ) : (
+                                <span className="text-sm text-gray-400 dark:text-gray-500">—</span>
+                              )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{formatDate(user.created_at)}</td>
                             <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400 font-mono">{getUsageSummary(user)}</td>
@@ -417,9 +425,14 @@ export default function ClientsPage() {
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1">
-                              {user.country_code && (
+                              {user.ig_connected ? (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-pink-100 text-pink-600 dark:bg-pink-900/30 dark:text-pink-400 flex-shrink-0">
+                                  <Icon icon="mdi:instagram" className="text-xs" />
+                                  IG
+                                </span>
+                              ) : user.country_code ? (
                                 <Icon icon={`circle-flags:${user.country_code.toLowerCase()}`} className="text-base flex-shrink-0" />
-                              )}
+                              ) : null}
                               <p className="text-sm font-semibold text-gray-900 dark:text-white font-mono truncate">{user.email}</p>
                             </div>
                             {user.affiliate && (

@@ -156,9 +156,18 @@ export default function AnalyticsPage() {
     setMounted(true)
   }, [])
 
-  // Fetch admin stats
+  // Build the URL for stats with date filter
+  const getStatsUrl = () => {
+    let url = `/api/admin/stats?range=${dateRange}`
+    if (dateRange === 'custom' && customDateRange.start && customDateRange.end) {
+      url += `&startDate=${customDateRange.start}&endDate=${customDateRange.end}`
+    }
+    return url
+  }
+
+  // Fetch admin stats (with date range)
   const { data: statsData, isLoading: statsLoading } = useSWR(
-    token ? ['/api/admin/stats', token] : null,
+    token ? [getStatsUrl(), token] : null,
     ([url, token]) => fetcher(url, token),
     {
       refreshInterval: 30000
@@ -630,6 +639,26 @@ export default function AnalyticsPage() {
               </div>
             </div>
 
+            {/* Total Paid Clients */}
+            <div className="glass-card rounded-2xl p-6">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <p className="text-gray-600 dark:text-slate-400 text-sm font-medium">
+                    Total Paid Clients
+                  </p>
+                  <h3 className="text-3xl font-bold mt-2 text-primary">
+                    {(stats.paidClients ?? 0).toLocaleString()}
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {stats.totalClients ? ((((stats.paidClients ?? 0) / stats.totalClients) * 100).toFixed(1)) : '0.0'}% of total
+                  </p>
+                </div>
+                <div className="p-3 bg-emerald-500/20 backdrop-blur-sm rounded-xl text-emerald-500">
+                  <Icon icon="solar:crown-bold-duotone" className="text-2xl" />
+                </div>
+              </div>
+            </div>
+
             {/* Total Affiliates */}
             <div className="glass-card rounded-2xl p-6">
               <div className="flex items-start justify-between">
@@ -657,9 +686,11 @@ export default function AnalyticsPage() {
                   <h3 className="text-3xl font-bold mt-2 text-gray-900 dark:text-white">
                     {(stats.totalTransactions ?? 0).toLocaleString()}
                   </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {stats.transactionsThisMonth ?? 0} {t('thisMonth') || 'this month'}
-                  </p>
+                  {dateRange === 'all' && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {stats.transactionsThisMonth ?? 0} {t('thisMonth') || 'this month'}
+                    </p>
+                  )}
                 </div>
                 <div className="p-3 bg-primary/20 backdrop-blur-sm rounded-xl text-primary">
                   <Icon icon="solar:bill-list-bold-duotone" className="text-2xl" />
@@ -677,9 +708,11 @@ export default function AnalyticsPage() {
                   <h3 className="text-3xl font-bold mt-2 text-gray-900 dark:text-white">
                     ${(stats.totalRevenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </h3>
-                  <p className="text-xs text-primary mt-1">
-                    ${(stats.revenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t('thisMonth') || 'this month'}
-                  </p>
+                  {dateRange === 'all' && (
+                    <p className="text-xs text-primary mt-1">
+                      ${(stats.revenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t('thisMonth') || 'this month'}
+                    </p>
+                  )}
                 </div>
                 <div className="p-3 bg-primary/20 backdrop-blur-sm rounded-xl text-primary">
                   <Icon icon="solar:dollar-bold-duotone" className="text-2xl" />

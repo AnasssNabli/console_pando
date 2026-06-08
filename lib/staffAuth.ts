@@ -27,7 +27,7 @@ export function createStaffToken(staff: { id: string; email: string; role: strin
       role: staff.role
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '100y' }
   )
 }
 
